@@ -26,8 +26,9 @@ DEFAULT_DROP_COLUMNS = ["RowNumber", "CustomerId", "Surname"]
 
 
 # b. Implémentation des fonctions
-def prepare_data(path, target="Exited", drop_columns=None,
-                 test_size=0.2, random_state=42):
+def prepare_data(
+    path, target="Exited", drop_columns=None, test_size=0.2, random_state=42
+):
     """Charger et prétraiter les données.
 
     Args:
@@ -58,10 +59,12 @@ def prepare_data(path, target="Exited", drop_columns=None,
     # Encodage des variables catégorielles + normalisation des numériques
     cat_cols = X.select_dtypes(include=["object", "category", "bool"]).columns.tolist()
     num_cols = X.select_dtypes(include="number").columns.tolist()
-    preprocessor = ColumnTransformer([
-        ("num", StandardScaler(), num_cols),
-        ("cat", OneHotEncoder(handle_unknown="ignore"), cat_cols),
-    ])
+    preprocessor = ColumnTransformer(
+        [
+            ("num", StandardScaler(), num_cols),
+            ("cat", OneHotEncoder(handle_unknown="ignore"), cat_cols),
+        ]
+    )
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=test_size, random_state=random_state, stratify=y
@@ -76,11 +79,17 @@ def train_model(X_train, y_train, preprocessor, n_estimators=100, random_state=4
     Returns:
         sklearn.pipeline.Pipeline: le modèle entraîné.
     """
-    model = Pipeline([
-        ("preprocessing", preprocessor),
-        ("classifier", RandomForestClassifier(
-            n_estimators=n_estimators, random_state=random_state)),
-    ])
+    model = Pipeline(
+        [
+            ("preprocessing", preprocessor),
+            (
+                "classifier",
+                RandomForestClassifier(
+                    n_estimators=n_estimators, random_state=random_state
+                ),
+            ),
+        ]
+    )
     model.fit(X_train, y_train)
     print("Modèle entraîné.")
     return model
@@ -95,7 +104,9 @@ def evaluate_model(model, X_test, y_test):
     y_pred = model.predict(X_test)
     metrics = {
         "accuracy": accuracy_score(y_test, y_pred),
-        "precision": precision_score(y_test, y_pred, average="weighted", zero_division=0),
+        "precision": precision_score(
+            y_test, y_pred, average="weighted", zero_division=0
+        ),
         "recall": recall_score(y_test, y_pred, average="weighted", zero_division=0),
         "f1": f1_score(y_test, y_pred, average="weighted", zero_division=0),
     }
@@ -117,3 +128,16 @@ def load_model(path="model.joblib"):
     model = joblib.load(path)
     print(f"Modèle chargé depuis {path}")
     return model
+
+
+def predict(model, data):
+    """Prédire la classe de nouvelles données avec le modèle entraîné.
+
+    Args:
+        model: modèle entraîné (Pipeline scikit-learn).
+        data (pd.DataFrame): lignes à prédire, mêmes colonnes que X.
+
+    Returns:
+        numpy.ndarray: classes prédites.
+    """
+    return model.predict(data)

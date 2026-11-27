@@ -36,7 +36,9 @@ def main():
         parser.print_help()
         return
 
-    X_train, X_test, y_train, y_test, preprocessor = prepare_data(args.data, args.target)
+    X_train, X_test, y_train, y_test, preprocessor = prepare_data(
+        args.data, args.target
+    )
 
     if args.train or args.all:
         model = train_model(X_train, y_train, preprocessor)
@@ -44,7 +46,8 @@ def main():
 
     if args.evaluate or args.all:
         if not os.path.exists(args.model):
-            print(f"Aucun modèle trouvé ({args.model}). Lance d'abord : python main.py --train")
+            print(f"Aucun modèle trouvé ({args.model}).")
+            print("Lance d'abord : python main.py --train")
             return
         model = load_model(args.model)
         evaluate_model(model, X_test, y_test)

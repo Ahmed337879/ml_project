@@ -7,3 +7,8 @@ mlflow
 fastapi 
 uvicorn
 joblib
+prefect
+black
+flake8
+bandit
+pytest
