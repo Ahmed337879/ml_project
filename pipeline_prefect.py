@@ -32,10 +32,12 @@ from model_pipeline import (
 DATA_PATH = "Churn_Modelling.csv"
 TARGET = "Exited"
 MODEL_PATH = "model.joblib"
+# API accessible depuis Windows (WSL) : écoute sur toutes les interfaces
+API_HOST = "0.0.0.0"  # nosec B104
 REPO_URL = "https://github.com/Ahmed337879/ml_project.git"
 
 # Seuls nos fichiers sont analysés (sinon venv/ est scanné : très lent)
-PROJECT_FILES = ["model_pipeline.py", "main.py", "pipeline_prefect.py"]
+PROJECT_FILES = ["model_pipeline.py", "main.py", "pipeline_prefect.py", "app.py"]
 
 
 def run_command(command):
@@ -154,6 +156,30 @@ def predict_task(model, data, n=5):
     return preds
 
 
+# ----------------------------------------------------------------- task : API
+@task(name="Lancer l'API FastAPI")
+def run_api():
+    """Atelier 4 : démarre l'API FastAPI (app.py) avec uvicorn sur le port 8000.
+
+    La tâche reste active tant que l'API tourne (Ctrl + C pour arrêter).
+    """
+    logger = get_run_logger()
+    if not os.path.exists(MODEL_PATH):
+        raise FileNotFoundError("Aucun modèle : lance d'abord --flow train")
+    logger.info("API sur http://127.0.0.1:8000/docs (Ctrl + C pour arrêter)")
+    command = [
+        sys.executable,
+        "-m",
+        "uvicorn",
+        "app:app",
+        "--host",
+        API_HOST,
+        "--port",
+        "8000",
+    ]
+    return subprocess.run(command, check=False).returncode  # nosec B603
+
+
 # ---------------------------------------------------------------------- flows
 @flow(name="code")
 def code_flow():
@@ -208,7 +234,14 @@ def fetch_flow():
     fetch_project()
 
 
+@flow(name="api")
+def api_flow():
+    """Atelier 4 : lance l'API de prédiction."""
+    run_api()
+
+
 FLOWS = {
+    "api": api_flow,
     "all": all_flow,
     "code": code_flow,
     "train": train_flow,

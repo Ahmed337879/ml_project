@@ -57,7 +57,9 @@ def prepare_data(
     y = df[target]
 
     # Encodage des variables catégorielles + normalisation des numériques
-    cat_cols = X.select_dtypes(include=["object", "category", "bool"]).columns.tolist()
+    cat_cols = X.select_dtypes(
+        include=["object", "str", "category", "bool"]
+    ).columns.tolist()
     num_cols = X.select_dtypes(include="number").columns.tolist()
     preprocessor = ColumnTransformer(
         [
