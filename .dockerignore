@@ -1,0 +1,14 @@
+# Tout ce qui n'est pas utile dans l'image
+venv/
+__pycache__/
+*.pyc
+.git/
+.gitignore
+.pytest_cache/
+.prefect/
+tests/
+mlruns/
+mlartifacts/
+*.log
+*.zip
+*.ipynb

@@ -8,6 +8,8 @@ Lancement :
     python pipeline_prefect.py --flow train      (alias : entrainement)
     python pipeline_prefect.py --flow evaluate
     python pipeline_prefect.py --flow predict
+    python pipeline_prefect.py --flow api        (atelier 4)
+    python pipeline_prefect.py --flow cd         (atelier 6 : Docker)
 """
 
 import argparse
@@ -35,6 +37,11 @@ MODEL_PATH = "model.joblib"
 # API accessible depuis Windows (WSL) : écoute sur toutes les interfaces
 API_HOST = "0.0.0.0"  # nosec B104
 REPO_URL = "https://github.com/Ahmed337879/ml_project.git"
+
+# Atelier 6 : Docker (le compte Docker Hub se règle avec : export DOCKER_HUB_USER=...)
+IMAGE_NAME = os.getenv("IMAGE_NAME", "ahmed_atrous_4dasi16_mlops")
+DOCKER_HUB_USER = os.getenv("DOCKER_HUB_USER", "ton_user_dockerhub")
+CONTAINER_NAME = "churn-api"
 
 # Seuls nos fichiers sont analysés (sinon venv/ est scanné : très lent)
 PROJECT_FILES = ["model_pipeline.py", "main.py", "pipeline_prefect.py", "app.py"]
@@ -180,6 +187,43 @@ def run_api():
     return subprocess.run(command, check=False).returncode  # nosec B603
 
 
+# -------------------------------------------------------------- tasks : Docker
+@task(name="Construire l'image Docker")
+def docker_build():
+    """Atelier 6 : construit l'image à partir du Dockerfile."""
+    if not os.path.exists(MODEL_PATH):
+        raise FileNotFoundError("Aucun modèle : lance d'abord --flow train")
+    return run_command(["docker", "build", "-t", IMAGE_NAME, "."])
+
+
+@task(name="Pousser l'image sur Docker Hub")
+def docker_push():
+    """Tague l'image avec le compte Docker Hub puis la pousse."""
+    remote = f"{DOCKER_HUB_USER}/{IMAGE_NAME}:latest"
+    run_command(["docker", "tag", IMAGE_NAME, remote])
+    return run_command(["docker", "push", remote])
+
+
+@task(name="Lancer le conteneur")
+def docker_run():
+    """Supprime l'ancien conteneur puis lance le nouveau sur le port 8000."""
+    logger = get_run_logger()
+    run_command(["docker", "rm", "-f", CONTAINER_NAME])
+    run_command(
+        [
+            "docker",
+            "run",
+            "-d",
+            "--name",
+            CONTAINER_NAME,
+            "-p",
+            "8000:8000",
+            IMAGE_NAME,
+        ]
+    )
+    logger.info("API dans Docker : http://127.0.0.1:8000/docs")
+
+
 # ---------------------------------------------------------------------- flows
 @flow(name="code")
 def code_flow():
@@ -240,7 +284,17 @@ def api_flow():
     run_api()
 
 
+@flow(name="cd")
+def cd_flow(push: bool = True):
+    """Atelier 6 - Déploiement continu : build, push sur Docker Hub, run."""
+    docker_build()
+    if push:
+        docker_push()
+    docker_run()
+
+
 FLOWS = {
+    "cd": cd_flow,
     "api": api_flow,
     "all": all_flow,
     "code": code_flow,
